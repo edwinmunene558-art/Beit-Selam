@@ -1,0 +1,6 @@
+{
+  "name": "Savanna Table — Hospitality & Restaurant Platform",
+  "description": "Customizable restaurant and boutique hotel showcase with interactive reservations, dynamic menu inventory, Stripe checkout, real-time order tracking, and owner analytics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
