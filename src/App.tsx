@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
+import { onAuthStateChanged, signOut } from 'firebase/auth';
 import {
   ArrowRight,
   MapPin,
@@ -9,7 +9,12 @@ import {
   SlidersHorizontal,
   X,
 } from 'lucide-react';
-import { auth, googleAuthProvider } from './lib/firebase.ts';
+import {
+  auth,
+  clearCachedGmailToken,
+  getCachedGmailToken,
+  signInWithGoogleWorkspace,
+} from './lib/firebase.ts';
 import {
   AuthActor,
   CartItem,
@@ -62,6 +67,7 @@ export default function App() {
 
   // Auth state held strictly in React memory (never localStorage)
   const [firebaseToken, setFirebaseToken] = useState<string | null>(null);
+  const [gmailAccessToken, setGmailAccessToken] = useState<string | null>(null);
   const [ownerToken, setOwnerToken] = useState<string | null>(null);
   const [actor, setActor] = useState<AuthActor | null>(null);
 
@@ -92,11 +98,15 @@ export default function App() {
     const unsub = onAuthStateChanged(auth, async (fbUser) => {
       if (!fbUser) {
         setFirebaseToken(null);
+        setGmailAccessToken(null);
+        clearCachedGmailToken();
         if (!ownerToken) setActor(null);
         return;
       }
       const idToken = await fbUser.getIdToken();
       setFirebaseToken(idToken);
+      const cached = getCachedGmailToken();
+      if (cached) setGmailAccessToken(cached);
     });
     return () => unsub();
   }, [ownerToken]);
@@ -163,9 +173,9 @@ export default function App() {
 
   const handleGoogleSignIn = async () => {
     try {
-      const cred = await signInWithPopup(auth, googleAuthProvider);
-      const token = await cred.user.getIdToken();
-      setFirebaseToken(token);
+      const { idToken, gmailAccessToken: gToken } = await signInWithGoogleWorkspace();
+      setFirebaseToken(idToken);
+      if (gToken) setGmailAccessToken(gToken);
     } catch {
       // User closed popup
     }
@@ -174,6 +184,8 @@ export default function App() {
   const handleSignOut = async () => {
     setOwnerToken(null);
     setFirebaseToken(null);
+    setGmailAccessToken(null);
+    clearCachedGmailToken();
     setActor(null);
     await signOut(auth).catch(() => {});
   };
@@ -509,6 +521,7 @@ export default function App() {
           prospect={activeProspect}
           actor={actor}
           authToken={activeToken}
+          gmailAccessToken={gmailAccessToken}
           menuItems={menuItems}
           onGoogleSignIn={handleGoogleSignIn}
           onOwnerTokenIssued={(token) => setOwnerToken(token)}

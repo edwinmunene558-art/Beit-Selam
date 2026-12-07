@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   BarChart3,
   Check,
+  Inbox,
   Lock,
   Mail,
   MessageSquare,
@@ -22,11 +23,14 @@ import {
   Reservation,
 } from '../types.ts';
 import { formatMoney } from '../utils/format.ts';
+import { GmailWorkspacePanel } from './GmailWorkspacePanel.tsx';
+import { GoogleSignInButton } from './GoogleSignInButton.tsx';
 
 interface OwnerConsoleProps {
   prospect: Prospect;
   actor: AuthActor | null;
   authToken: string | null;
+  gmailAccessToken: string | null;
   menuItems: MenuItemWithInventory[];
   onGoogleSignIn: () => Promise<void>;
   onOwnerTokenIssued: (token: string) => void;
@@ -37,14 +41,20 @@ export function OwnerConsole({
   prospect,
   actor,
   authToken,
+  gmailAccessToken,
   menuItems,
   onGoogleSignIn,
   onOwnerTokenIssued,
   onRefreshMenu,
 }: OwnerConsoleProps) {
-  const [activeTab, setActiveTab] = useState<'analytics' | 'orders' | 'inventory' | 'reservations'>(
-    'analytics'
-  );
+  const [activeTab, setActiveTab] = useState<
+    'analytics' | 'orders' | 'inventory' | 'reservations' | 'gmail'
+  >('analytics');
+  const [gmailPrefill, setGmailPrefill] = useState<{
+    to: string;
+    subject: string;
+    body: string;
+  }>({ to: '', subject: '', body: '' });
   const [ownerStatus, setOwnerStatus] = useState<{
     envPasscodeConfigured: boolean;
     ownerClaimed: boolean;
@@ -382,13 +392,11 @@ export function OwnerConsole({
               <div className="flex-grow border-t border-neutral-200" />
             </div>
 
-            <button
-              type="button"
+            <GoogleSignInButton
               onClick={onGoogleSignIn}
-              className="w-full py-2.5 px-4 text-xs font-semibold border border-neutral-300 bg-white rounded-lg text-neutral-900 hover:bg-neutral-100 transition-colors"
-            >
-              Sign in with Authorized Owner Google Account
-            </button>
+              label="Sign in with Google (Owner & Gmail)"
+              className="w-full"
+            />
           </div>
         </div>
       </section>
@@ -421,6 +429,7 @@ export function OwnerConsole({
               { id: 'orders', label: 'Orders & Chat', icon: MessageSquare },
               { id: 'inventory', label: 'Inventory', icon: Package },
               { id: 'reservations', label: 'Reservations & Emails', icon: Mail },
+              { id: 'gmail', label: 'Gmail Inbox', icon: Inbox },
             ].map((tab) => {
               const Icon = tab.icon;
               const active = activeTab === tab.id;
@@ -922,6 +931,20 @@ export function OwnerConsole({
                           {st}
                         </button>
                       ))}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setGmailPrefill({
+                            to: r.guestEmail,
+                            subject: `Reservation ${r.confirmationCode} — ${prospect.name}`,
+                            body: `Hello ${r.guestName},\n\nThank you for booking a table for ${r.partySize} in our ${r.seatingZone} on ${r.reservationDate} at ${r.reservationTime}.\n\nWe look forward to hosting you at ${prospect.name}.\n\nWarm regards,\n${prospect.name}`,
+                          });
+                          setActiveTab('gmail');
+                        }}
+                        className="px-2.5 py-1 text-xs font-medium rounded-md border border-neutral-300 text-neutral-800 hover:bg-neutral-100"
+                      >
+                        Draft in Gmail
+                      </button>
                     </div>
                   </div>
                 ))}
@@ -946,6 +969,18 @@ export function OwnerConsole({
               </div>
             </div>
           </div>
+        )}
+
+        {/* TAB 5: Gmail Workspace Integration */}
+        {activeTab === 'gmail' && (
+          <GmailWorkspacePanel
+            prospect={prospect}
+            gmailAccessToken={gmailAccessToken}
+            onConnectGoogle={onGoogleSignIn}
+            prefillRecipient={gmailPrefill.to}
+            prefillSubject={gmailPrefill.subject}
+            prefillBody={gmailPrefill.body}
+          />
         )}
       </div>
     </section>

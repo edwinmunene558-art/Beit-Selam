@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Check, MessageSquare, Search, Send, UserCheck } from 'lucide-react';
 import { AuthActor, ChatMessage, Order, Prospect } from '../types.ts';
 import { formatMoney } from '../utils/format.ts';
+import { GoogleSignInButton } from './GoogleSignInButton.tsx';
 
 interface BuyerOrderDashboardProps {
   prospect: Prospect;
@@ -223,13 +224,10 @@ export function BuyerOrderDashboard({
                 Signed in as {actor.name || actor.email}
               </div>
             ) : (
-              <button
-                type="button"
+              <GoogleSignInButton
                 onClick={onGoogleSignIn}
-                className="px-4 py-2 text-xs font-semibold border border-neutral-300 bg-white rounded-lg text-neutral-900 hover:bg-neutral-100 transition-colors whitespace-nowrap"
-              >
-                Sign in with Google to Sync Orders
-              </button>
+                label="Sign in with Google"
+              />
             )}
           </div>
         </div>
